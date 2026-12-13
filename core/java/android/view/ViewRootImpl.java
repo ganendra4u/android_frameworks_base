@@ -10478,6 +10478,10 @@ public final class ViewRootImpl implements ViewParent,
 
         @Override
         public void requestScrollCapture(IScrollCaptureResponseListener listener) {
+            final int callingUid = Binder.getCallingUid();
+            if (callingUid != Process.SYSTEM_UID && callingUid != Process.myUid()) {
+                return;
+            }
             final ViewRootImpl viewAncestor = mViewAncestor.get();
             if (viewAncestor != null) {
                 viewAncestor.dispatchScrollCaptureRequest(listener);

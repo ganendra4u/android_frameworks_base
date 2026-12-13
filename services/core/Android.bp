@@ -116,6 +116,7 @@ java_library_static {
         ":display-device-config",
         ":display-layout-config",
         ":device-state-config",
+        ":lmofreeform-display-adapter-java",
         "java/com/android/server/EventLogTags.logtags",
         "java/com/android/server/am/EventLogTags.logtags",
         "java/com/android/server/wm/EventLogTags.logtags",
@@ -142,6 +143,7 @@ java_library_static {
     ],
 
     static_libs: [
+        "lmofreeform-server",
         "time_zone_distro",
         "time_zone_distro_installer",
         "android.hardware.authsecret-V1.0-java",

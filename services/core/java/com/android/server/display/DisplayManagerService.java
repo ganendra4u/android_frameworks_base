@@ -136,6 +136,9 @@ import com.android.server.display.DisplayDeviceConfig.SensorData;
 import com.android.server.display.utils.SensorUtils;
 import com.android.server.wm.SurfaceAnimationThread;
 import com.android.server.wm.WindowManagerInternal;
+import com.libremobileos.freeform.ILMOFreeformDisplayCallback;
+import com.libremobileos.freeform.server.LMOFreeformService;
+import com.libremobileos.freeform.server.LMOFreeformUIService;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -369,6 +372,9 @@ public final class DisplayManagerService extends SystemService {
 
     // The virtual display adapter, or null if not registered.
     private VirtualDisplayAdapter mVirtualDisplayAdapter;
+
+    // The LMOFreeform display adapter, or null when not registered.
+    private LMOFreeformDisplayAdapter mFreeformDisplayAdapter;
 
     // The User ID of the current user
     private @UserIdInt int mCurrentUserId;
@@ -1493,8 +1499,25 @@ public final class DisplayManagerService extends SystemService {
             if (shouldRegisterNonEssentialDisplayAdaptersLocked()) {
                 registerOverlayDisplayAdapterLocked();
                 registerWifiDisplayAdapterLocked();
+                registerFreeformDisplayAdapterLocked();
             }
         }
+    }
+
+    private void registerFreeformDisplayAdapterLocked() {
+        if (mFreeformDisplayAdapter != null) {
+            return;
+        }
+
+        mFreeformDisplayAdapter = new LMOFreeformDisplayAdapter(
+                mSyncRoot, mContext, mHandler, mDisplayDeviceRepo,
+                mLogicalDisplayMapper, mUiHandler);
+        registerDisplayAdapterLocked(mFreeformDisplayAdapter);
+
+        final DisplayManagerInternal displayManagerInternal =
+                LocalServices.getService(DisplayManagerInternal.class);
+        new LMOFreeformUIService(mContext, displayManagerInternal,
+                new LMOFreeformService(displayManagerInternal));
     }
 
     private void registerOverlayDisplayAdapterLocked() {
@@ -3649,6 +3672,32 @@ public final class DisplayManagerService extends SystemService {
                 DisplayWindowPolicyController dwpc, String packageName) {
             return createVirtualDisplayInternal(config, callback, null, virtualDevice, dwpc,
                     packageName);
+        }
+
+        @Override
+        public void createFreeformLocked(String name, ILMOFreeformDisplayCallback callback,
+                int width, int height, int densityDpi, boolean secure, boolean ownContentOnly,
+                boolean shouldShowSystemDecorations, Surface surface, float refreshRate,
+                long presentationDeadlineNanos) {
+            if (mFreeformDisplayAdapter != null) {
+                mFreeformDisplayAdapter.createFreeformLocked(name, callback, width, height,
+                        densityDpi, secure, ownContentOnly, shouldShowSystemDecorations,
+                        surface, refreshRate, presentationDeadlineNanos);
+            }
+        }
+
+        @Override
+        public void resizeFreeform(IBinder appToken, int width, int height, int densityDpi) {
+            if (mFreeformDisplayAdapter != null) {
+                mFreeformDisplayAdapter.resizeFreeform(appToken, width, height, densityDpi);
+            }
+        }
+
+        @Override
+        public void releaseFreeform(IBinder appToken) {
+            if (mFreeformDisplayAdapter != null) {
+                mFreeformDisplayAdapter.releaseFreeform(appToken);
+            }
         }
 
         @Override
